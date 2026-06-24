@@ -66,6 +66,7 @@
    [common-tests.svg-path-test]
    [common-tests.svg-test]
    [common-tests.text-test]
+   [common-tests.text-variation-test]
    [common-tests.time-test]
    [common-tests.types.absorb-assets-test]
    [common-tests.types.color-test]
@@ -139,6 +140,7 @@
    'common-tests.svg-path-test
    'common-tests.svg-test
    'common-tests.text-test
+   'common-tests.text-variation-test
    'common-tests.time-test
    'common-tests.types.absorb-assets-test
    'common-tests.types.color-test

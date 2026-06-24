@@ -3552,6 +3552,10 @@ msgstr "Uploading…"
 msgid "labels.uploading-file"
 msgstr "Uploading file…"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/typography.cljs:87
+msgid "labels.variable"
+msgstr "Variable"
+
 #: src/app/main/ui/inspect/right_sidebar.cljs:65, src/app/main/ui/workspace/sidebar/options/menus/component.cljs:1035
 msgid "labels.variant"
 msgstr "Variant"
@@ -8493,9 +8497,33 @@ msgstr "Underline (%s)"
 msgid "workspace.options.text-options.uppercase"
 msgstr "Uppercase"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/typography.cljs:88
+msgid "workspace.options.text-options.variable-font"
+msgstr "Variable font"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/interactions.cljs:788
 msgid "workspace.options.use-play-button"
 msgstr "Use the play button at the header to run the prototype view."
+
+#: src/app/main/ui/workspace/sidebar/options/menus/variable_font.cljs
+msgid "workspace.options.variable-font.title"
+msgstr "Variable font"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/variable_font.cljs
+msgid "workspace.options.variable-font.tab-basics"
+msgstr "Basics"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/variable_font.cljs
+msgid "workspace.options.variable-font.tab-details"
+msgstr "Details"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/variable_font.cljs
+msgid "workspace.options.variable-font.tab-variable"
+msgstr "Variable"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/variable_font.cljs
+msgid "workspace.options.variable-font.no-axes"
+msgstr "This font has no axes in this category."
 
 #: src/app/main/ui/workspace/sidebar/options/menus/measures.cljs:498, src/app/main/ui/workspace/sidebar/options/menus/measures.cljs:520
 msgid "workspace.options.width"

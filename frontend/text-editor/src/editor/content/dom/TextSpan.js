@@ -30,6 +30,7 @@ export const STYLES = [
   ["font-size", "px"],
   ["font-weight"],
   ["font-style"],
+  ["font-variation-settings"],
   ["line-height"],
   ["letter-spacing", "px"],
   ["text-decoration"],

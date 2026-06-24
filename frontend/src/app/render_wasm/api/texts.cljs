@@ -16,7 +16,11 @@
    [app.render-wasm.wasm :as wasm]))
 
 (def ^:const PARAGRAPH-ATTR-U8-SIZE 12)
-(def ^:const SPAN-ATTR-U8-SIZE 64)
+;; 64 fixed span attrs + 4 bytes for the variation-settings byte length (u32).
+;; MUST match `size_of` of the Rust `RawTextSpan` attrs in
+;; render-wasm/src/wasm/text.rs (the variation string bytes live in the trailing
+;; buffer after the text region; see `write-shape-text`).
+(def ^:const SPAN-ATTR-U8-SIZE 68)
 (def ^:const MAX-TEXT-FILLS types.fills.impl/MAX-FILLS)
 
 (defn- encode-text
@@ -90,6 +94,15 @@
 
                     text-buffer (encode-text (get span :text ""))
                     text-length (mem/size text-buffer)
+
+                    ;; Variable-font axis values (CSS `font-variation-settings`
+                    ;; string). Only the BYTE LENGTH is written here; the bytes
+                    ;; go in the trailing variation region (see write-shape-text).
+                    variation-settings (get span :font-variation-settings)
+                    variation-length   (if (string? variation-settings)
+                                         (mem/size (encode-text variation-settings))
+                                         0)
+
                     fills       (take MAX-TEXT-FILLS (get span :fills []))
 
                     font-variant-id
@@ -132,6 +145,7 @@
 
                     (mem/write-i32 dview text-length)
                     (mem/write-i32 dview (count fills))
+                    (mem/write-u32 dview variation-length)
                     (mem/assert-written offset SPAN-ATTR-U8-SIZE)
 
                     (write-span-fills dview fills))))
@@ -152,7 +166,18 @@
         text-buffer   (encode-text text)
         text-size     (mem/size text-buffer)
 
-        total-size    (+ 4 metadata-size text-size)
+        ;; Trailing variation region: each span's font-variation-settings string
+        ;; concatenated in span order, appended after the text region. The Rust
+        ;; side slices it per span using the variation-length written in
+        ;; write-spans (ASCII strings, so byte lengths add up). Mirrors text.
+        variation-text   (apply str (map (fn [span]
+                                           (let [v (:font-variation-settings span)]
+                                             (if (string? v) v "")))
+                                         normalized-spans))
+        variation-buffer (encode-text variation-text)
+        variation-size   (mem/size variation-buffer)
+
+        total-size    (+ 4 metadata-size text-size variation-size)
         heapu8        (mem/get-heap-u8)
         dview         (mem/get-data-view)
         offset        (mem/alloc total-size)]
@@ -161,7 +186,8 @@
         (mem/write-u32 dview num-spans)
         (write-paragraph dview normalized-paragraph)
         (write-spans dview normalized-spans normalized-paragraph)
-        (mem/write-buffer heapu8 text-buffer))
+        (mem/write-buffer heapu8 text-buffer)
+        (mem/write-buffer heapu8 variation-buffer))
 
     (h/call wasm/internal-module "_set_shape_text_content")))
 

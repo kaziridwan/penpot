@@ -97,6 +97,24 @@
   [backend]
   (get @fonts backend))
 
+;; --- VARIABLE FONTS (OpenType `fvar`)
+
+(defn variant-variation-axes
+  "Return the OpenType variable-font axes of a font variant (a vector of
+  `{:tag :name :min :default :max}`), or nil when the variant is not variable."
+  [variant]
+  (not-empty (:variation-axes variant)))
+
+(defn variable-variant?
+  "True when the given font variant exposes variable-font axes."
+  [variant]
+  (some? (variant-variation-axes variant)))
+
+(defn variable-font?
+  "True when any variant of the given font exposes variable-font axes."
+  [font]
+  (boolean (some variable-variant? (:variants font))))
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; FONTS LOADING
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -273,6 +291,15 @@
   [{:keys [variants] :as font} variant-data]
   (let [props (keys variant-data)]
     (d/seek #(= (select-keys % props) variant-data) variants)))
+
+(defn get-variation-axes
+  "Resolve the variable-font axes for `font-id`/`font-variant-id`, falling
+  back to any variant of the font that exposes axes. Returns nil when the
+  font is not a variable font."
+  [font-id font-variant-id]
+  (when-let [font (get @fontsdb font-id)]
+    (or (variant-variation-axes (get-variant font font-variant-id))
+        (some variant-variation-axes (:variants font)))))
 
 (defn find-closest-variant
   "Find the closest font weight variant in `font` for `target-weight` with optional `target-style` match.

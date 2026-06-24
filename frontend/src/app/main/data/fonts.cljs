@@ -33,6 +33,35 @@
   "Size in bytes of each chunk when uploading font files (10 MiB)."
   (* 1024 1024 10))
 
+(defn- extract-variation-axes
+  "Given an opentype.js parsed font, return its variable-font (OpenType
+  `fvar`) metadata as `{:axes [...] :instances [...]}`, or `nil` when the
+  font is not a variable font.
+
+  Each axis is `{:tag :name :min :default :max}`; each named instance is
+  `{:name :coordinates}` where `:coordinates` maps axis tag -> value.
+  Non-variable fonts (and woff2, which opentype.js cannot parse) yield `nil`."
+  [^js font]
+  (let [^js tables (.-tables font)
+        ^js fvar   (when (some? tables) (.-fvar tables))
+        axes       (when (some? fvar) (.-axes fvar))]
+    (when (and (some? axes) (pos? (alength axes)))
+      {:axes (->> axes
+                  (map (fn [^js axis]
+                         (let [^js nm (.-name axis)]
+                           {:tag     (.-tag axis)
+                            :name    (or (some-> nm .-en) (.-tag axis))
+                            :min     (.-minValue axis)
+                            :default (.-defaultValue axis)
+                            :max     (.-maxValue axis)})))
+                  (vec))
+       :instances (->> (or (.-instances fvar) #js [])
+                       (map (fn [^js inst]
+                              (let [^js nm (.-name inst)]
+                                {:name        (or (some-> nm .-en) "")
+                                 :coordinates (js->clj (.-coordinates inst))})))
+                       (vec))})))
+
 (defn fonts-fetched
   [fonts]
   (letfn [;; Prepare font to the internal font database format.
@@ -56,6 +85,7 @@
                                             (:font-style item))
              :style (:font-style item)
              :weight (str (:font-weight item))
+             :variation-axes (:variation-axes item)
              ::fonts/woff1-file-id (:woff1-file-id item)
              ::fonts/woff2-file-id (:woff2-file-id item)
              ::fonts/ttf-file-id (:ttf-file-id item)
@@ -94,7 +124,7 @@
   can assemble the chunks and materialise the final font-variant record.
 
   Returns an observable that emits the created font-variant."
-  [{:keys [data team-id font-id font-family font-weight font-style] :as _item}]
+  [{:keys [data team-id font-id font-family font-weight font-style variation-axes] :as _item}]
   ;; Upload each mtype as a separate chunked session in parallel, collect
   ;; all [mtype session-id] pairs, then call create-font-variant with :uploads.
   (->> (rx/from (seq data))
@@ -108,12 +138,13 @@
                   {})
        (rx/mapcat (fn [uploads]
                     (rp/cmd! :create-font-variant
-                             {:team-id     team-id
-                              :font-id     font-id
-                              :font-family font-family
-                              :font-weight font-weight
-                              :font-style  font-style
-                              :uploads     uploads})))))
+                             {:team-id        team-id
+                              :font-id        font-id
+                              :font-family    font-family
+                              :font-weight    font-weight
+                              :font-style     font-style
+                              :variation-axes variation-axes
+                              :uploads        uploads})))))
 
 (defn process-upload
   "Given a seq of blobs and the team id, creates a ready-to-use fonts
@@ -127,8 +158,13 @@
   (letfn [(prepare [{:keys [font type name data] :as params}]
             (if font
               ;; Font was parsed with opentype.js (ttf, otf, woff)
-              (let [family          (or (.getEnglishName ^js font "preferredFamily")
+              (let [base-name       (str/replace name #"\.[^.]+$" "")
+                    family          (or (.getEnglishName ^js font "preferredFamily")
                                         (.getEnglishName ^js font "fontFamily"))
+                    ;; Some fonts (commonly variable fonts) have no English name
+                    ;; table entries; opentype returns nil. Fall back to the
+                    ;; filename so the font is still usable/groupable.
+                    family          (if (str/blank? family) base-name family)
                     variant         (or (.getEnglishName ^js font "preferredSubfamily")
                                         (.getEnglishName ^js font "fontSubfamily"))
 
@@ -159,7 +195,8 @@
                                         (and f-selection (or
                                                           (not= hhea-ascender os2-ascent)
                                                           (not= hhea-descender os2-descent))))
-                    data            (js/Uint8Array. data)]
+                    data            (js/Uint8Array. data)
+                    variation       (extract-variation-axes font)]
                 {:content {:data data
                            :name name
                            :type type}
@@ -167,7 +204,9 @@
                  :font-weight (cm/parse-font-weight variant)
                  :font-style  (cm/parse-font-style variant)
                  :variant-name variant
-                 :height-warning? height-warning?})
+                 :height-warning? height-warning?
+                 :variation-axes (:axes variation)
+                 :variation-instances (:instances variation)})
               ;; Font could not be parsed (woff2), extract metadata from filename
               (let [base-name       (str/replace name #"\.[^.]+$" "")
                     ;; Strip known weight/style tokens and separators to derive family name

@@ -89,6 +89,7 @@
                              :style (-> #js {:fontFamily (:font-family data)
                                              :fontSize (:font-size data)
                                              :fontWeight (:font-weight data)
+                                             :fontVariationSettings (:font-variation-settings data)
                                              :textTransform (:text-transform data)
                                              :textDecoration (:text-decoration data)
                                              :letterSpacing (:letter-spacing data)

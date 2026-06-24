@@ -32,6 +32,7 @@
    [app.main.ui.ds.buttons.icon-button :refer [icon-button*]]
    [app.main.ui.ds.foundations.assets.icon :refer [icon*] :as i]
    [app.main.ui.icons :as deprecated-icon]
+   [app.main.ui.workspace.sidebar.options.menus.variable-font :as vf]
    [app.util.dom :as dom]
    [app.util.i18n :as i18n :refer [tr]]
    [app.util.keyboard :as kbd]
@@ -84,6 +85,10 @@
      [:div {:class  (stl/css-case :font-item true
                                   :selected is-current)}
       [:span {:class (stl/css :font-item-label)} (:name font)]
+      (when (fonts/variable-font? font)
+        [:span {:class (stl/css :font-item-variable-badge)
+                :title (tr "workspace.options.text-options.variable-font")}
+         (tr "labels.variable")])
       (when is-current
         [:> icon* {:icon-id i/tick
                    :size "s"}])]]))
@@ -470,6 +475,7 @@
     [:div {:class (stl/css-case :text-options true
                                 :text-options-full-size full-size-selector?)}
      [:> font-options* opts]
+     [:> vf/variable-font-options* opts]
      [:div {:class (stl/css :typography-variations)}
       [:> spacing-options* opts]
       [:> text-transform-options* opts]]]))

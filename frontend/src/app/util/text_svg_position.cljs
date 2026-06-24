@@ -105,6 +105,12 @@
                      :text-decoration (dm/str (get-prop styles "text-decoration"))
                      :letter-spacing  (dm/str (get-prop styles "letter-spacing"))
                      :font-style      (dm/str (get-prop styles "font-style"))
+                     ;; Variable-font axis values. Computed value is "normal" when
+                     ;; unset; keep nil in that case so `(filter val)` drops it and
+                     ;; non-variable text keeps a clean position-data.
+                     :font-variation-settings (let [v (get-prop styles "font-variation-settings")]
+                                                (when (and (some? v) (not= v "normal"))
+                                                  (dm/str v)))
                      :fills           (transit/decode-str (get-prop styles "--fills"))
                      :text            text})))]
 

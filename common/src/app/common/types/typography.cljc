@@ -27,6 +27,7 @@
    [:font-size :string]
    [:font-weight :string]
    [:font-style :string]
+   [:font-variation-settings {:optional true} :string]
    [:line-height :string]
    [:letter-spacing :string]
    [:text-transform :string]
@@ -43,7 +44,8 @@
 
 (defn make-typography
   [{:keys [id name path font-id font-family font-variant-id font-size
-           font-weight font-style line-height letter-spacing text-transform]}]
+           font-weight font-style font-variation-settings line-height
+           letter-spacing text-transform]}]
   (-> {:id (or id (uuid/next))
        :name (or name "Typography 1")
        :path path
@@ -53,6 +55,7 @@
        :font-size (or font-size "14")
        :font-weight (or font-weight "480")
        :font-style (or font-style "normal")
+       :font-variation-settings (not-empty font-variation-settings)
        :line-height (or line-height "1.2")
        :letter-spacing (or letter-spacing "0")
        :text-transform (or text-transform "none")}

@@ -392,6 +392,20 @@
   min-inline-size: 0;
 }
 
+.font-item-variable-badge {
+  @include t.use-typography("body-small");
+
+  flex-shrink: 0;
+  align-self: center;
+  margin-inline: var(--sp-xs);
+  padding-inline: var(--sp-xs);
+  border-radius: $br-4;
+  background-color: var(--color-background-quaternary);
+  color: var(--color-foreground-secondary);
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
 .font-selector-dropdown-full-size {
   block-size: var(--sidebar-element-options-height);
   display: grid;

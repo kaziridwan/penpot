@@ -81,6 +81,11 @@
 
          font-size       (:font-size data)
 
+         ;; CSS `font-variation-settings` string, e.g. "wght" 650, "wdth" 100.
+         ;; Per the CSS spec these low-level axis values override
+         ;; `font-weight`/`font-style` for the registered axes.
+         variation-settings (:font-variation-settings data)
+
          fill-color      (or (-> data :fills first :fill-color) (:fill-color data))
          fill-opacity    (or (-> data :fills first :fill-opacity) (:fill-opacity data))
          fill-gradient   (or (-> data :fills first :fill-color-gradient) (:fill-color-gradient data))
@@ -152,6 +157,9 @@
        (-> (obj/set! "fontFamily" font-family)
            (obj/set! "fontStyle" font-style)
            (obj/set! "fontWeight" font-weight))
+
+       (and (string? variation-settings) (pos? (alength variation-settings)))
+       (obj/set! "fontVariationSettings" variation-settings)
 
        (= grow-type :auto-width)
        (obj/set! "whiteSpace" "pre")))))

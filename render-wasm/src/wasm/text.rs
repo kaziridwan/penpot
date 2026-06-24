@@ -140,6 +140,11 @@ pub struct RawTextSpan {
     font_variant_id: [u32; 4], // TODO: maybe add RawUUID type
     text_length: u32,
     fill_count: u32,
+    // Byte length of this span's `font-variation-settings` string in the
+    // trailing variation region (after the text region). 0 = none.
+    // Keep in sync with `SPAN-ATTR-U8-SIZE` in
+    // frontend/src/app/render_wasm/api/texts.cljs.
+    variation_length: u32,
     fills: [RawFillData; MAX_TEXT_FILLS],
 }
 
@@ -230,18 +235,35 @@ impl From<RawParagraph> for shapes::Paragraph {
     fn from(value: RawParagraph) -> Self {
         let mut spans = vec![];
 
-        let mut offset = 0;
+        // The trailing buffer holds the text region (Σ text_length) followed by
+        // the variation region (Σ variation_length). Slice each span from both.
+        let text_total: usize = value.spans.iter().map(|s| s.text_length as usize).sum();
+        let mut text_offset = 0;
+        let mut var_offset = text_total;
         for raw_span in value.spans.into_iter() {
-            let delta = raw_span.text_length as usize;
-            let text_buffer = &value.text_buffer[offset..offset + delta];
+            let tdelta = raw_span.text_length as usize;
+            let vdelta = raw_span.variation_length as usize;
+
+            let text_buffer = value
+                .text_buffer
+                .get(text_offset..text_offset + tdelta)
+                .unwrap_or(&[]);
+            let var_buffer = value
+                .text_buffer
+                .get(var_offset..var_offset + vdelta)
+                .unwrap_or(&[]);
 
             let mut span = shapes::TextSpan::from(raw_span);
             if !text_buffer.is_empty() {
                 span.set_text(String::from_utf8_lossy(text_buffer).to_string());
             }
+            if !var_buffer.is_empty() {
+                span.set_font_variations(Some(String::from_utf8_lossy(var_buffer).to_string()));
+            }
 
             spans.push(span);
-            offset += delta;
+            text_offset += tdelta;
+            var_offset += vdelta;
         }
 
         shapes::Paragraph::new(

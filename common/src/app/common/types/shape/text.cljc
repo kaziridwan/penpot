@@ -41,6 +41,7 @@
           [:text-decoration {:optional true} ::sm/text]
           [:text-transform {:optional true} ::sm/text]
           [:typography-ref-id {:optional true} [:maybe ::sm/uuid]]
+          [:font-variation-settings {:optional true} ::sm/text]
           [:typography-ref-file {:optional true} [:maybe ::sm/uuid]]
           [:children
            [:vector {:min 1 :gen/max 2 :gen/min 1}
@@ -57,6 +58,7 @@
              [:text-decoration {:optional true} ::sm/text]
              [:text-transform {:optional true} ::sm/text]
              [:typography-ref-id {:optional true} [:maybe ::sm/uuid]]
+             [:font-variation-settings {:optional true} ::sm/text]
              [:typography-ref-file {:optional true} [:maybe ::sm/uuid]]]]]]]]]]]]])
 
 (def valid-content?
@@ -74,6 +76,7 @@
     [:font-size {:optional true} ::sm/text]
     [:font-style {:optional true} ::sm/text]
     [:font-weight {:optional true} ::sm/text]
+    [:font-variation-settings {:optional true} ::sm/text]
     [:rtl {:optional true} :boolean]
     [:text {:optional true} :string]
     [:text-decoration {:optional true} ::sm/text]

@@ -1221,6 +1221,39 @@ fn process_ignored_chars(text: &str, browser: u8) -> String {
         .collect()
 }
 
+/// Parse a CSS `font-variation-settings` value (e.g. `"wght" 650, "wdth" 100`)
+/// into Skia variation coordinates. Unparseable entries are skipped.
+///
+/// NOTE (Phase 6, UNVERIFIED): the skia-safe 0.93 FontArguments API paths
+/// (`font_arguments::variation_position::Coordinate`, `VariationPosition`,
+/// `FontArguments::set_variation_design_position`, `TextStyle::set_font_arguments`)
+/// must be confirmed against the actual crate on first compile.
+fn parse_font_variations(
+    settings: &str,
+) -> Vec<skia::font_arguments::variation_position::Coordinate> {
+    settings
+        .split(',')
+        .filter_map(|entry| {
+            let entry = entry.trim();
+            let (tag_part, value_part) = entry.rsplit_once(char::is_whitespace)?;
+            let tag = tag_part.trim().trim_matches(|c| c == '"' || c == '\'');
+            let bytes = tag.as_bytes();
+            if bytes.len() != 4 {
+                return None;
+            }
+            let value: f32 = value_part.trim().parse().ok()?;
+            let axis = ((bytes[0] as u32) << 24)
+                | ((bytes[1] as u32) << 16)
+                | ((bytes[2] as u32) << 8)
+                | (bytes[3] as u32);
+            Some(skia::font_arguments::variation_position::Coordinate {
+                axis: axis.into(),
+                value,
+            })
+        })
+        .collect()
+}
+
 #[derive(Debug, PartialEq, Clone)]
 pub struct TextSpan {
     pub text: String,
@@ -1234,6 +1267,12 @@ pub struct TextSpan {
     pub text_transform: Option<TextTransform>,
     pub text_direction: TextDirection,
     pub fills: Vec<shapes::Fill>,
+    /// Applied OpenType variable-font axis values as a CSS
+    /// `font-variation-settings` string, e.g. `"wght" 650, "wdth" 100`.
+    /// `None` means use the font's default axis values. Set out-of-band via
+    /// `set_font_variations` (mirrors how `text` is set), so the constructor
+    /// signature is unchanged.
+    pub font_variations: Option<String>,
 }
 
 impl TextSpan {
@@ -1263,11 +1302,16 @@ impl TextSpan {
             font_weight,
             font_variant_id,
             fills,
+            font_variations: None,
         }
     }
 
     pub fn set_text(&mut self, text: String) {
         self.text = text;
+    }
+
+    pub fn set_font_variations(&mut self, value: Option<String>) {
+        self.font_variations = value;
     }
 
     pub fn to_style(
@@ -1310,6 +1354,19 @@ impl TextSpan {
         style.set_font_size(self.font_size);
         style.set_letter_spacing(self.letter_spacing);
         style.set_half_leading(true);
+
+        // Apply OpenType variable-font axis values (Phase 6, UNVERIFIED API).
+        if let Some(settings) = &self.font_variations {
+            let coords = parse_font_variations(settings);
+            if !coords.is_empty() {
+                let args = skia::FontArguments::new().set_variation_design_position(
+                    skia::font_arguments::VariationPosition {
+                        coordinates: &coords,
+                    },
+                );
+                style.set_font_arguments(Some(&args));
+            }
+        }
 
         style
     }

@@ -51,6 +51,26 @@
 (def valid-weight #{100 200 300 400 500 600 700 800 900 950})
 (def valid-style #{"normal" "italic"})
 
+;; OpenType `fvar` variable-font axes metadata. Persisted as a jsonb
+;; (transit) column on team_font_variant so the editor can mark a font as
+;; variable and drive the axis controls without re-downloading/parsing it.
+(def schema:variation-axes
+  [:vector
+   [:map {:title "variation-axis"}
+    [:tag :string]
+    [:name {:optional true} :string]
+    [:min number?]
+    [:default number?]
+    [:max number?]]])
+
+(defn- decode-row
+  "Decode the jsonb `variation_axes` column of a team-font-variant row
+  back into Clojure data when present."
+  [{:keys [variation-axes] :as row}]
+  (cond-> row
+    (db/pgobject? variation-axes "jsonb")
+    (assoc :variation-axes (db/decode-transit-pgobject variation-axes))))
+
 ;; --- QUERY: Get font variants
 
 (def ^:private
@@ -72,25 +92,28 @@
       (uuid? team-id)
       (do
         (teams/check-read-permissions! conn profile-id team-id)
-        (db/query conn :team-font-variant
-                  {:team-id team-id
-                   :deleted-at nil}))
+        (->> (db/query conn :team-font-variant
+                       {:team-id team-id
+                        :deleted-at nil})
+             (mapv decode-row)))
 
       (uuid? project-id)
       (let [project (db/get-by-id conn :project project-id {:columns [:id :team-id]})]
         (projects/check-read-permissions! conn profile-id project-id)
-        (db/query conn :team-font-variant
-                  {:team-id (:team-id project)
-                   :deleted-at nil}))
+        (->> (db/query conn :team-font-variant
+                       {:team-id (:team-id project)
+                        :deleted-at nil})
+             (mapv decode-row)))
 
       (uuid? file-id)
       (let [file    (db/get-by-id conn :file file-id {:columns [:id :project-id]})
             project (db/get-by-id conn :project (:project-id file) {:columns [:id :team-id]})
             perms   (bfc/get-file-permissions conn profile-id file-id share-id)]
         (files/check-read-permissions! perms)
-        (db/query conn :team-font-variant
-                  {:team-id (:team-id project)
-                   :deleted-at nil})))))
+        (->> (db/query conn :team-font-variant
+                       {:team-id (:team-id project)
+                        :deleted-at nil})
+             (mapv decode-row))))))
 
 
 (declare create-font-variant)
@@ -103,6 +126,7 @@
     [:font-family types.font/schema:font-family]
     [:font-weight [::sm/one-of {:format "number"} valid-weight]]
     [:font-style  [::sm/one-of {:format "string"} valid-style]]
+    [:variation-axes {:optional true} [:maybe schema:variation-axes]]
     [:data    {:optional true} [:map-of ::sm/text [:or ::sm/bytes [::sm/vec ::sm/bytes]]]]
     [:uploads {:optional true} [:map-of ::sm/text ::sm/uuid]]]
    [:fn {:error/message "one of :data or :uploads is required"}
@@ -221,6 +245,7 @@
                          :font-weight (:font-weight params)
                          :font-style (:font-style params)
                          :variant-name (:variant-name params)
+                         :variation-axes (db/tjson (:variation-axes params))
                          :woff1-file-id (:id woff1)
                          :woff2-file-id (:id woff2)
                          :otf-file-id (:id otf)

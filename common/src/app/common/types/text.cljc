@@ -34,7 +34,14 @@
    :font-variant-id
    :font-size
    :font-weight
-   :font-style])
+   :font-style
+   ;; Variable-font (OpenType `fvar`) applied axis values, stored as a CSS
+   ;; `font-variation-settings` string, e.g. "wght" 650, "wdth" 100. Absent/nil
+   ;; means "use the font's axis defaults". Stored as the CSS string (rather than
+   ;; a structured map) so it round-trips natively through the text editor's
+   ;; style serialization, exactly like `font-weight`/`font-style`. The Skia/WASM
+   ;; renderer and the axis-slider UI parse this string into per-axis values.
+   :font-variation-settings])
 
 (def text-align-attrs
   [:text-align])
@@ -132,6 +139,7 @@
    :font-size
    :font-weight
    :font-style
+   :font-variation-settings
    :line-height
    :letter-spacing
    :text-transform])

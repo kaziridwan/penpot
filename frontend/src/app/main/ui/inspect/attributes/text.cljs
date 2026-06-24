@@ -88,6 +88,14 @@
           [:div {:class (stl/css :button-children)}
            (dm/str (:font-weight style))]]]])
 
+     (when (:font-variation-settings style)
+       [:div {:class (stl/css :text-row)}
+        [:div {:class (stl/css :global/attr-label)} "Font Variation Settings"]
+        [:div {:class (stl/css :global/attr-value)}
+         [:> copy-button* {:data (copy-style-data style :font-variation-settings)}
+          [:div {:class (stl/css :button-children)}
+           (dm/str (:font-variation-settings style))]]]])
+
      (when (:line-height style)
        [:div {:class (stl/css :text-row)}
         [:div {:class (stl/css :global/attr-label)} "Line Height"]

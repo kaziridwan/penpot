@@ -1,0 +1,124 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) KALEIDOS INC Sucursal en España SL
+
+@use "refactor/common-refactor.scss" as deprecated;
+@use "ds/typography.scss" as t;
+@use "ds/_sizes.scss" as *;
+@use "ds/_borders.scss" as *;
+@use "ds/mixins.scss" as *;
+@use "ds/_utils.scss" as *;
+
+.variable-font {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.variable-font-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + var(--sp-xs));
+  z-index: 1;
+  inline-size: 260px;
+  padding: var(--sp-s);
+  border-radius: $br-8;
+  background-color: var(--color-background-tertiary);
+  border: 1px solid var(--color-background-quaternary);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.variable-font-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--sp-s);
+}
+
+.variable-font-title {
+  @include t.use-typography("headline-small");
+  color: var(--color-foreground-primary);
+}
+
+.variable-font-tabs {
+  display: flex;
+  gap: var(--sp-xs);
+  margin-block-end: var(--sp-s);
+}
+
+.variable-font-tab {
+  @include t.use-typography("body-small");
+
+  flex: 1;
+  padding: var(--sp-xs);
+  border: none;
+  border-radius: $br-6;
+  background-color: var(--color-background-quaternary);
+  color: var(--color-foreground-secondary);
+  cursor: pointer;
+
+  &.selected {
+    background-color: var(--color-background-primary);
+    color: var(--color-foreground-primary);
+  }
+}
+
+.variable-font-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-s);
+}
+
+.axes-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-s);
+}
+
+.axes-empty {
+  @include t.use-typography("body-small");
+  color: var(--color-foreground-secondary);
+}
+
+.axis-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  align-items: center;
+  gap: var(--sp-xs);
+}
+
+.axis-label {
+  @include t.use-typography("body-small");
+  @include text-ellipsis;
+  color: var(--color-foreground-secondary);
+}
+
+.axis-slider {
+  inline-size: 100%;
+}
+
+.axis-value {
+  @include t.use-typography("body-small");
+  min-inline-size: 32px;
+  text-align: end;
+  color: var(--color-foreground-primary);
+}
+
+.basics-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-s);
+}
+
+.basics-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+}
+
+.basics-label {
+  @include t.use-typography("body-small");
+  color: var(--color-foreground-secondary);
+}

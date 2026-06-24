@@ -146,6 +146,12 @@
                               :property (str "font-weight: " (:font-weight style) ";")
                               :copiable true}]))
 
+     (when (:font-variation-settings style)
+       [:> properties-row* {:term "Font Variation Settings"
+                            :detail (:font-variation-settings style)
+                            :property (str "font-variation-settings: " (:font-variation-settings style) ";")
+                            :copiable true}])
+
      (when (:line-height style)
        (let [line-height (:line-height style)
              resolved-token (get-resolved-token :line-height shape resolved-tokens)]
@@ -187,6 +193,7 @@
        [:span {:class (stl/css :text-content)
                :style {:font-family (:font-family style)
                        :font-weight (:font-weight style)
+                       :font-variation-settings (:font-variation-settings style)
                        :text-transform (:text-transform style)
                        :letter-spacing (fmt/format-pixels (:letter-spacing style))
                        :font-style (:font-style style)}}

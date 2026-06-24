@@ -48,6 +48,7 @@
    [frontend-tests.util-object-test]
    [frontend-tests.util-range-tree-test]
    [frontend-tests.util-simple-math-test]
+   [frontend-tests.util-text-variation-test]
    [frontend-tests.util-webapi-test]
    [frontend-tests.worker-snap-test]
    [goog.object :as gobj]))
@@ -104,6 +105,7 @@
     frontend-tests.util-object-test
     frontend-tests.util-range-tree-test
     frontend-tests.util-simple-math-test
+    frontend-tests.util-text-variation-test
     frontend-tests.util-webapi-test
     frontend-tests.worker-snap-test])
 
